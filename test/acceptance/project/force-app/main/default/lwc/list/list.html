@@ -1,0 +1,5 @@
+<template>
+    <template for:each={rows} for:item="row">
+        <p key={row.id} onclick={handlePick}>{heading}{row.name}</p>
+    </template>
+</template>

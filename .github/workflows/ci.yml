@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Rust with the extension's target
+        run: rustup toolchain install stable --profile minimal --component clippy,rustfmt --target wasm32-wasip2 && rustup default stable
+      - run: cargo fmt --check
+      - run: cargo test --locked
+      - run: cargo clippy --locked --target wasm32-wasip2 -- -D warnings
+      - name: Nothing from development is pinned or tracked
+        run: node --test test/release.test.mjs
+      - run: cargo build --locked --release --target wasm32-wasip2
+      - name: The tag is the extension's version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" extension.toml
+
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node scripts/use-packages.mjs
+      - run: npm test
+      - run: node scripts/verify-project.mjs test/fixtures/workspace
+
+  # The same tests on the other systems, over named pipes on Windows. Zed itself
+  # is not run here.
+  platforms:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Rust with the extension's target
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo test --locked
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node scripts/use-packages.mjs
+      - run: npm test
+      - run: node scripts/verify-project.mjs test/fixtures/workspace

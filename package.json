@@ -1,0 +1,15 @@
+{
+  "name": "tatzeroko-zed",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@vtsls/language-server": "0.3.0"
+  },
+  "overrides": {
+    "@vtsls/language-service": {
+      "semver": "7.8.6"
+    }
+  }
+}

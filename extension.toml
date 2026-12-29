@@ -1,0 +1,12 @@
+id = "tatzeroko-language-tools"
+name = "Tatzeroko"
+version = "0.1.0"
+schema_version = 1
+authors = ["Tatzeroko Contributors"]
+description = "Code intelligence across Apex, Lightning web components and metadata in Salesforce DX projects."
+repository = "https://github.com/tatzeroko/zed"
+
+[language_servers.tatzeroko-language-server]
+name = "Tatzeroko Language Server"
+languages = ["Apex", "JavaScript", "TypeScript", "HTML", "XML"]
+opt_in_languages = ["Apex", "JavaScript", "TypeScript", "HTML", "XML"]

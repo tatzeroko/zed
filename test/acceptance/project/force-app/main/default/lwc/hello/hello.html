@@ -1,0 +1,6 @@
+<template>
+    <p onclick={connectedCallback}>{label}</p>
+    <ul>
+        <li for:each={rows} for:item="row" key={row.id}>{row.name}</li>
+    </ul>
+</template>

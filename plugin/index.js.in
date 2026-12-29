@@ -1,0 +1,6 @@
+// Written by the Tatzeroko extension for one worktree. tsserver loads plugins by
+// package name and Zed cannot pass them settings, so this names the session.
+const { createRequire } = require("node:module");
+module.exports = createRequire(__PACKAGES__)(
+	"@tatzeroko/typescript-plugin/standalone",
+)({ session: __SESSION____SECRET__ });
