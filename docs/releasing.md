@@ -2,6 +2,22 @@
 
 Nothing is published without the maintainer doing it.
 
+## Releases
+
+### 0.1.0
+
+| | |
+|---|---|
+| Extension ID | `tatzeroko-language-tools` |
+| Submitted commit | `5d99c42c82aa501a79f9c240e11b70b3c24224fc` (tag `v0.1.0`) |
+| Packages | language server 0.5.1, TypeScript plugin 0.4.1 |
+| Registry | [zed-industries/extensions#8814](https://github.com/zed-industries/extensions/pull/8814), open on 2026-12-30 |
+
+The pull request's submodule points at that commit, so later commits here are
+not part of the submission. What was checked in Zed, and under which extension
+ID, is in the [acceptance record](acceptance.md), which does not name the commit
+of each run.
+
 ## Package releases
 
 The extension runs the exact npm versions that `src/lib.rs` pins. To move them,

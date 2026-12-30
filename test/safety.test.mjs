@@ -30,8 +30,7 @@ import {
 
 const lwc = "force-app/main/default/lwc/hello";
 const greeterPath = "force-app/main/default/classes/Greeter.cls";
-const labelsPath =
-	"force-app/main/default/labels/CustomLabels.labels-meta.xml";
+const labelsPath = "force-app/main/default/labels/CustomLabels.labels-meta.xml";
 
 /** The hover text at `needle` in an open script. */
 const hoverIn = async (vtsls, file, text, needle) =>
@@ -180,7 +179,10 @@ describe("virtual declarations stay virtual", () => {
 		);
 	};
 
-	it("offers no import of a declaration as a fix or completion", offersNoImport);
+	it(
+		"offers no import of a declaration as a fix or completion",
+		offersNoImport,
+	);
 
 	it("writes no virtual path when a file or folder is renamed", async () => {
 		for (const [oldFilePath, newFilePath] of [
@@ -247,7 +249,7 @@ describe("virtual declarations stay virtual", () => {
 	};
 
 	it("adds no virtual import to a paste", async () => {
-		const result = await paste("greet({ name: \"LWC\" })", source);
+		const result = await paste('greet({ name: "LWC" })', source);
 		assert.ok(result, "tsserver answered");
 		offersNoVirtualPath(result, "paste");
 	});

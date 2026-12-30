@@ -68,16 +68,22 @@ export const writePlugin = (root) => {
 	writeFileSync(
 		join(folder, "index.js"),
 		readFileSync(join(repo, "plugin/index.js.in"), "utf8")
-			.replace("__SECRET__", secret ? `, secret: ${JSON.stringify(secret)}` : "")
+			.replace(
+				"__SECRET__",
+				secret ? `, secret: ${JSON.stringify(secret)}` : "",
+			)
 			.replace("__SESSION__", () => JSON.stringify(session(root)))
-			.replace("__PACKAGES__", () => JSON.stringify(join(packages, "package.json"))),
+			.replace("__PACKAGES__", () =>
+				JSON.stringify(join(packages, "package.json")),
+			),
 	);
 	return { name: PLUGIN_NAME, location };
 };
 
 /** Whether two file URIs name one file. vtsls writes a Windows drive as `c%3A`. */
 export const sameFile = (a, b) => {
-	const path = (u) => (windows ? fileURLToPath(u).toLowerCase() : fileURLToPath(u));
+	const path = (u) =>
+		windows ? fileURLToPath(u).toLowerCase() : fileURLToPath(u);
 	return path(a) === path(b);
 };
 
@@ -297,7 +303,11 @@ export const initialize = async (client, root, initializationOptions) => {
 /** The Tatzeroko server, started and initialized as the Zed extension does. */
 export const startTatzeroko = async (
 	root,
-	{ channel = true, scriptNavigation = false, typingsNotification = false } = {},
+	{
+		channel = true,
+		scriptNavigation = false,
+		typingsNotification = false,
+	} = {},
 ) => {
 	const client = startClient([serverScript, "--stdio"], { cwd: root });
 	const { capabilities } = await initialize(client, root, {

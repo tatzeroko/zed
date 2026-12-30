@@ -28,7 +28,8 @@ const pinned = [
 		/_PACKAGE: \(&str, &str\) = \("([^"]+)", "([^"]+)"\)/g,
 	),
 ].map(([, name, version]) => `${name}@${version}`);
-if (pinned.length !== 2) throw new Error("src/lib.rs: the two pins were not found");
+if (pinned.length !== 2)
+	throw new Error("src/lib.rs: the two pins were not found");
 
 /** The one tarball of each package in a folder, as `pnpm pack` names them. */
 const tarballsIn = (folder) =>
@@ -37,7 +38,9 @@ const tarballsIn = (folder) =>
 			(file) => file.startsWith(`tatzeroko-${name}-`) && file.endsWith(".tgz"),
 		);
 		if (found.length !== 1) {
-			throw new Error(`${folder}: ${found.length} tarballs of ${name}, not one`);
+			throw new Error(
+				`${folder}: ${found.length} tarballs of ${name}, not one`,
+			);
 		}
 		return resolve(folder, found[0]);
 	});

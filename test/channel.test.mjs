@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import {
 	copyFixture,
-	sameFile,
 	generatedFiles,
 	positionOf,
+	sameFile,
 	sockets,
 	startTatzeroko,
 	startVtsls,
@@ -18,7 +18,8 @@ import {
 } from "./lsp.mjs";
 
 const lwc = "force-app/main/default/lwc/hello/hello.js";
-const otherLwc = "packages/other/force-app/main/default/lwc/otherThing/otherThing.js";
+const otherLwc =
+	"packages/other/force-app/main/default/lwc/otherThing/otherThing.js";
 const greeterPath = "force-app/main/default/classes/Greeter.cls";
 
 describe("vtsls receives Tatzeroko's typings", () => {
@@ -46,7 +47,8 @@ describe("vtsls receives Tatzeroko's typings", () => {
 			source[file] = readFileSync(join(root, file), "utf8");
 			// Probe an undeclared dependency only in this test's open buffer.
 			if (file === otherLwc) {
-				source[file] += '\nimport greet from "@salesforce/apex/Greeter.greet";\ngreet();\n';
+				source[file] +=
+					'\nimport greet from "@salesforce/apex/Greeter.greet";\ngreet();\n';
 			}
 			vtsls.open(join(root, file), "javascript", source[file]);
 		}
@@ -86,7 +88,7 @@ describe("vtsls receives Tatzeroko's typings", () => {
 		const isApex = (target) => sameFile(target, apex);
 		const targets = found.some(isApex)
 			? found
-			: await definitions(lwc, '@salesforce/apex/Greeter.greet');
+			: await definitions(lwc, "@salesforce/apex/Greeter.greet");
 		assert.ok(targets.some(isApex), `${found} then ${targets}`);
 		for (const target of [...found, ...targets]) {
 			assert.ok(existsSync(new URL(target)), `not on disk: ${target}`);
@@ -151,14 +153,21 @@ describe("vtsls receives Tatzeroko's typings", () => {
 		const greeter = join(root, greeterPath);
 		const text = readFileSync(greeter, "utf8");
 		server.open(greeter, "apex", text);
-		server.change(greeter, 2, text.replace("greet(String name)", "greet(Integer times)"));
+		server.change(
+			greeter,
+			2,
+			text.replace("greet(String name)", "greet(Integer times)"),
+		);
 		await apexSignature(/times\?: number/);
 		server.change(greeter, 3, text);
 		await apexSignature(/name\?: string/);
 	});
 
 	it("follows metadata changes on disk", async () => {
-		const file = join(root, "force-app/main/default/labels/CustomLabels.labels-meta.xml");
+		const file = join(
+			root,
+			"force-app/main/default/labels/CustomLabels.labels-meta.xml",
+		);
 		const xml = readFileSync(file, "utf8").replaceAll("Welcome", "Farewell");
 		writeFileSync(file, xml);
 		server.notify("workspace/didChangeWatchedFiles", {
@@ -167,7 +176,9 @@ describe("vtsls receives Tatzeroko's typings", () => {
 		const script = join(root, lwc);
 		source[lwc] = source[lwc].replace("c.Welcome", "c.Farewell");
 		vtsls.change(script, 6, source[lwc]);
-		await until("new label", async () => /string/.test(await hover(lwc, "welcome;")));
+		await until("new label", async () =>
+			/string/.test(await hover(lwc, "welcome;")),
+		);
 	});
 
 	it("recovers when tsserver restarts", async () => {
@@ -191,7 +202,10 @@ describe("vtsls receives Tatzeroko's typings", () => {
 		const greeter = join(root, greeterPath);
 		writeFileSync(
 			greeter,
-			readFileSync(greeter, "utf8").replace("greet(String name)", "greet(Boolean loud)"),
+			readFileSync(greeter, "utf8").replace(
+				"greet(String name)",
+				"greet(Boolean loud)",
+			),
 		);
 		server = await startTatzeroko(root);
 		await apexSignature(/loud\?: boolean/);
