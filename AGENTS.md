@@ -10,6 +10,7 @@ core, not here.
 | Path | Role |
 |---|---|
 | `src/lib.rs` | The extension, built to WASM: installs the pinned npm packages, starts the server with Zed's Node, configures vtsls. |
+| `src/inactive_server.js` | The server given to a worktree that is not a Salesforce DX project. Run as `node -e`. |
 | `plugin/index.js.in` | Loader written per worktree into Zed's extension work folder, because Zed cannot pass plugin settings. |
 | `extension.toml` | Extension ID, version and language-server registration. |
 | `scripts/` | Package setup for tests, and a read-only check of a project. |
@@ -60,8 +61,8 @@ focused window, stops Zed and removes logs. It is for the `Acceptance` workflow.
   secret live in Zed's extension work folder.
 - Runtime packages are pinned to exact published versions.
 - The extension ID `tatzeroko-language-tools` cannot change.
-- Activation is opt-in (`opt_in_languages`). Changing it is the follow-up below,
-  not part of other work.
+- The extension activates without settings. A worktree without
+  `sfdx-project.json` gets `src/inactive_server.js`, and no install or write.
 - Third-party actions are pinned to full commit SHAs.
 
 ## Git
@@ -71,9 +72,8 @@ focused window, stops Zed and removes logs. It is for the `Acceptance` workflow.
 - Do not add AI co-author trailers, promotional footers or agent session links.
 - Do not rewrite history or move a release tag.
 
-## Follow-up, not started
+## Open before release
 
-**Zero-configuration activation** is a product requirement: Tatzeroko should
-work after installation, without the user editing Zed's settings. It needs its
-own design first, covering projects that are not Salesforce DX, coexistence with
-Salesforce's language servers, and the constraints above.
+Activation without settings rests on a workaround that Zed's maintainers have
+not been asked about: see
+[docs/releasing.md](docs/releasing.md#before-the-next-release).

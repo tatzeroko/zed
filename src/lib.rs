@@ -14,6 +14,8 @@ const VTSLS_ID: &str = "vtsls";
 /// The plugin written for each worktree, and the template of its script.
 const PLUGIN_NAME: &str = "tatzeroko-zed-plugin";
 const PLUGIN_TEMPLATE: &str = include_str!("../plugin/index.js.in");
+/// The server of a worktree that is not a Salesforce DX project.
+const INACTIVE_SERVER: &str = include_str!("inactive_server.js");
 /// A file in the extension's work folder naming a developer's own builds of both
 /// packages, to run instead of the pinned ones. What it names is run as code, so
 /// it is not a setting: a project can bring settings, and cannot write here.
@@ -35,16 +37,16 @@ impl zed::Extension for TatzerokoExtension {
             return Err(format!("Unknown language server: {language_server_id}"));
         }
 
-        ensure_salesforce_project(worktree).inspect_err(|message| {
+        let project = salesforce_project(worktree).inspect_err(|message| {
             fail(language_server_id, message.clone());
         })?;
+        // Before anything is installed, so that only projects get the packages.
+        if !project {
+            return Ok(inactive_command(node_path(language_server_id)?));
+        }
 
         let server_path = ensure_language_server(language_server_id)?;
-        let node = zed::node_binary_path().map_err(|error| {
-            let message = format!("Could not find Zed's Node.js runtime: {error}");
-            fail(language_server_id, message.clone());
-            message
-        })?;
+        let node = node_path(language_server_id)?;
 
         zed::set_language_server_installation_status(
             language_server_id,
@@ -59,12 +61,15 @@ impl zed::Extension for TatzerokoExtension {
         language_server_id: &LanguageServerId,
         worktree: &Worktree,
     ) -> zed::Result<Option<zed::serde_json::Value>> {
-        if language_server_id.as_ref() != LANGUAGE_SERVER_ID {
+        // The inactive server reads no options, and its folder gets no secret.
+        if language_server_id.as_ref() != LANGUAGE_SERVER_ID
+            || salesforce_project(worktree) != Ok(true)
+        {
             return Ok(None);
         }
 
-        // This server is explicitly selected as the Apex provider in Zed.
-        // Do not rely on the VS Code-specific Salesforce extension detection.
+        // The server looks for Salesforce's VS Code extensions, which Zed does
+        // not have, so Apex features are asked for outright.
         let root = worktree.root_path();
         // Without a secret there is no channel; the rest of the server still runs.
         let (channel, secret) = match channel_secret(&root) {
@@ -90,7 +95,7 @@ impl zed::Extension for TatzerokoExtension {
         worktree: &Worktree,
     ) -> zed::Result<Option<zed::serde_json::Value>> {
         if target_language_server_id.as_ref() != VTSLS_ID
-            || ensure_salesforce_project(worktree).is_err()
+            || salesforce_project(worktree) != Ok(true)
         {
             return Ok(None);
         }
@@ -127,6 +132,22 @@ fn server_command(node: String, server_path: String) -> zed::Command {
         args: vec![server_path, "--stdio".to_owned()],
         env: Vec::new(),
     }
+}
+
+fn inactive_command(node: String) -> zed::Command {
+    zed::Command {
+        command: node,
+        args: vec!["-e".to_owned(), INACTIVE_SERVER.to_owned()],
+        env: Vec::new(),
+    }
+}
+
+fn node_path(language_server_id: &LanguageServerId) -> zed::Result<String> {
+    zed::node_binary_path().map_err(|error| {
+        let message = format!("Could not find Zed's Node.js runtime: {error}");
+        fail(language_server_id, message.clone());
+        message
+    })
 }
 
 fn windows() -> bool {
@@ -367,10 +388,23 @@ fn path_string(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
-fn ensure_salesforce_project(worktree: &Worktree) -> zed::Result<()> {
-    let project = worktree.read_text_file("sfdx-project.json").map_err(|_| {
-        "Open the Salesforce DX project root containing sfdx-project.json.".to_owned()
-    })?;
+fn salesforce_project(worktree: &Worktree) -> zed::Result<bool> {
+    is_salesforce_project(worktree.read_text_file("sfdx-project.json"))
+}
+
+/// Whether what reading the root's sfdx-project.json gave makes a Salesforce DX
+/// project: not one without the file, and an error with a file that cannot be
+/// used.
+fn is_salesforce_project(read: zed::Result<String>) -> zed::Result<bool> {
+    let project = match read {
+        Ok(project) => project,
+        // Zed's words for a file that is there and cannot be read, such as one
+        // that is not UTF-8. Anything else counts as no file.
+        Err(error) if error.starts_with("Failed to read file") => {
+            return Err("sfdx-project.json could not be read. Save it as UTF-8.".to_owned());
+        }
+        Err(_) => return Ok(false),
+    };
     let has_package_directory = project_has_package_directory(&project)
         .map_err(|error| format!("sfdx-project.json is not valid JSON: {error}"))?;
 
@@ -380,7 +414,7 @@ fn ensure_salesforce_project(worktree: &Worktree) -> zed::Result<()> {
         );
     }
 
-    Ok(())
+    Ok(true)
 }
 
 fn project_has_package_directory(project: &str) -> Result<bool, zed::serde_json::Error> {
@@ -408,8 +442,8 @@ fn fail(language_server_id: &LanguageServerId, message: String) {
 #[cfg(test)]
 mod tests {
     use super::{
-        initialization_options, packages_named_by, plugin_script, project_has_package_directory,
-        vtsls_configuration, PLUGIN_NAME,
+        initialization_options, is_salesforce_project, packages_named_by, plugin_script,
+        project_has_package_directory, vtsls_configuration, PLUGIN_NAME,
     };
     use std::path::Path;
 
@@ -431,6 +465,32 @@ mod tests {
         );
         assert_eq!(command.args[1..], ["--stdio"]);
         assert!(command.env.is_empty());
+    }
+
+    #[test]
+    fn runs_the_inactive_server_from_its_text_alone() {
+        let command = super::inactive_command("/Node JS/node".into());
+        assert_eq!(command.command, "/Node JS/node");
+        assert_eq!(command.args, ["-e", super::INACTIVE_SERVER]);
+        assert!(command.env.is_empty());
+    }
+
+    #[test]
+    fn tells_a_project_from_another_folder_and_from_a_broken_one() {
+        let read = |text: &str| is_salesforce_project(Ok(text.to_owned()));
+        // As Zed 1.33.0 words them.
+        let absent = r#"no worktree entry for path "sfdx-project.json""#;
+        assert_eq!(is_salesforce_project(Err(absent.to_owned())), Ok(false));
+        let unreadable = "Failed to read file /a/sfdx-project.json\n\nCaused by:\n    stream did not contain valid UTF-8";
+        assert!(is_salesforce_project(Err(unreadable.to_owned()))
+            .unwrap_err()
+            .contains("UTF-8"));
+        assert_eq!(
+            read(r#"{"packageDirectories":[{"path":"force-app"}]}"#),
+            Ok(true)
+        );
+        assert!(read("{").unwrap_err().contains("not valid JSON"));
+        assert!(read("{}").unwrap_err().contains("packageDirectories"));
     }
 
     #[test]

@@ -6,6 +6,11 @@ The Tatzeroko language server and, inside Zed's vtsls, the Tatzeroko tsserver
 plugin. Both are npm packages that `src/lib.rs` pins to exact versions. Their
 transitive dependencies are not locked.
 
+In a worktree without `sfdx-project.json` neither is installed or run. Instead
+Zed's Node runs [`src/inactive_server.js`](../src/inactive_server.js), which
+opens no file, socket or network connection. Zed sends it the protocol messages
+it sends any server.
+
 The two talk over a local channel: a Unix socket in a folder only your account
 can read, or on Windows a named pipe on which both sides prove they hold one
 secret. Salesforce declarations go over that channel and stay in memory.

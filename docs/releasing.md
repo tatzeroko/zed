@@ -18,6 +18,24 @@ not part of the submission. What was checked in Zed, and under which extension
 ID, is in the [acceptance record](acceptance.md), which does not name the commit
 of each run.
 
+## Before the next release
+
+Activation without settings has not been released. Before it is:
+
+- **Ask Zed's maintainers about the inactive server.** Zed's
+  [publishing prerequisites](https://zed.dev/docs/extensions/publishing/prerequisites)
+  say not to misuse the extension API to work around its limitations, and leave
+  exceptions to the maintainers. The server is such a workaround: without it,
+  removing `opt_in_languages` shows a failure in every other project. Do not
+  publish until they have answered.
+- Settle [#8814](https://github.com/zed-industries/extensions/pull/8814), then
+  raise the version in `extension.toml`.
+- Check activation without settings on macOS, Windows and Linux x86-64: the
+  [acceptance](acceptance.md) script drives it, and has not been run since.
+
+If Zed declines the workaround, restore `opt_in_languages` and keep the inactive
+server: one global setting then enables Tatzeroko without failures elsewhere.
+
 ## Package releases
 
 The extension runs the exact npm versions that `src/lib.rs` pins. To move them,

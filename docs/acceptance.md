@@ -3,7 +3,7 @@
 [`test/acceptance`](../test/acceptance/README.md) drives it by script; the
 maintainer's shorter pass is [manual acceptance](manual-acceptance.md).
 
-To run by hand (the script above drives the same steps), in Zed, on a Salesforce DX project with the settings from the [README](../README.md). Protocol tests cover a subset without the interface. Record Zed, OS, Node, vtsls and TypeScript versions.
+To run by hand (the script above drives the same steps), in Zed, on a Salesforce DX project, with no `languages` or `lsp` settings. Protocol tests cover a subset without the interface. Record Zed, OS, Node, vtsls and TypeScript versions.
 
 Trust the worktree when Zed asks: until then it starts no language server.
 
@@ -26,10 +26,38 @@ Trust the worktree when Zed asks: until then it starts no language server.
 | 15 | Open a `.trigger` file and follow an Apex call | Apex mode and the class method |
 | 16 | In LWC TypeScript complete an imported schema object | `objectApiName` appears alongside ordinary TS support |
 | 17 | Edit a label and restore it, then reopen the project | Script types refresh without generated files |
-| 18 | Open two independent DX roots, then a plain JS folder | No cross-root types or Tatzeroko process for the plain folder |
+| 18 | Open two independent DX roots, then a plain JS folder | No cross-root types; no warning, package install or Tatzeroko language server in the plain folder |
 | 19 | Reopen with dependencies cached and network unavailable | Check both servers and a typed import |
 
+## Run of 2026-12-30, activation without settings
+
+Zed 1.33.0 on Linux arm64 in a container under a virtual display, Salesforce
+extension 0.0.4 and XML 0.2.0, the pinned packages, and no `languages` settings
+unless a row says so. Driven by a throwaway harness, not the script above, on a
+smaller project. One run each; a person did not use the interface.
+
+| Case | Result |
+|---|---|
+| First file a template; then import hover and definition, template definition, Apex hover, definition and completion, metadata definition | Passed |
+| The same with a permission set as the first file | Passed |
+| The same with the settings the 0.1.0 README documented | Passed |
+| Two DX roots in one window, different signatures, one edited and not saved | Each root its own types |
+| Plain `.js`, `.ts`, `.html` and `.xml` | No failure shown; the inactive server; no package installed; nothing written |
+| A DX root and a plain folder in one window | One real and one inactive server |
+| Untrusted DX and plain folders | No server, no package |
+| `!tatzeroko-language-server` everywhere | No server; in the DX project the plugin is still installed |
+| `sfdx-project.json` not UTF-8, not JSON or without a package directory | Server failure shown; no package |
+| Parent folder of a DX project | Inactive server, no message |
+| `sfdx-project.json` created while open, then language servers restarted | The real server |
+| Jorje back end of the Salesforce extension | Apex hover and completion answered twice; it wrote `.sfdx/` |
+
+Resident memory in Linux, and proportional: inactive server 43–45 MB and
+11–16 MB, real server 71–80 MB and 31–77 MB (more when no other Node process
+shares its pages). Both used no CPU while idle.
+
 ## Run of 2026-12-29, published packages
+
+With explicit `language_servers` settings, as release 0.1.0 needs.
 
 [`test/acceptance`](../test/acceptance/README.md): Zed 1.33.0 with
 `@tatzeroko/language-server` 0.5.1 and `@tatzeroko/typescript-plugin` 0.4.1,
