@@ -22,9 +22,8 @@ edition of Windows, which they cannot reach.
 6. Copy `test/acceptance/project` to two folders outside the clone, `One` and
    `Two`. In `Two`, in `classes/Greeter.cls`, change `String name` to
    `Integer name`. Run `git init && git add -A && git commit -m start` in both.
-7. Note the Salesforce extension's version. Add the settings under
-   [Enable it](../README.md#enable-it) to Zed's user settings, then open `One`
-   and trust it.
+7. Note the Salesforce extension's version. Remove any `languages` settings for
+   Tatzeroko or Apex from Zed's user settings, then open `One` and trust it.
 
 ## Check
 

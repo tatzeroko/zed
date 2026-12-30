@@ -9,4 +9,3 @@ repository = "https://github.com/tatzeroko/zed"
 [language_servers.tatzeroko-language-server]
 name = "Tatzeroko Language Server"
 languages = ["Apex", "JavaScript", "TypeScript", "HTML", "XML"]
-opt_in_languages = ["Apex", "JavaScript", "TypeScript", "HTML", "XML"]

@@ -19,17 +19,31 @@ The extension is not yet in Zed's registry.
 
 - Zed 1.33.0 (tested), its default vtsls for script types, and Node.js 18+
   for the server (this repository's tests run on 24). Zed resolves Node and npm.
-- The [Salesforce extension](https://github.com/Damecek/zed-salesforce-extension),
-  which gives Zed the Apex language.
-- The HTML and XML extensions for templates and metadata.
+- The extensions under [Other extensions](#other-extensions).
 - The worktree root holds `sfdx-project.json` with a `packageDirectories` path.
 
-| System | State |
-|---|---|
-| macOS (Apple silicon) | Scripted checks in Zed 1.33.0 on a hosted runner, and protocol tests |
-| Windows | The same, on Windows Server. A client edition of Windows has not been tried |
-| Linux (x86-64) | The same, on a hosted runner under a virtual display. A real display has not been tried |
-| Linux (arm64) | The same, in a container under a virtual display |
+### Other extensions
+
+Zed cannot install an extension's companions for you. Install these from
+**zed: extensions**:
+
+| Extension | Gives Zed | Without it |
+|---|---|---|
+| [Salesforce](https://github.com/Damecek/zed-salesforce-extension) | the Apex language | `.cls` and `.trigger` files get nothing from Tatzeroko |
+| XML | the XML language | metadata files get nothing from Tatzeroko |
+| HTML | the HTML language | Zed installs it by default |
+
+### Systems
+
+| System | Activation without settings | With explicit settings (release 0.1.0) |
+|---|---|---|
+| Linux (arm64) | Checked in Zed 1.33.0, in a container under a virtual display | Scripted checks, the same way |
+| Linux (x86-64) | Not checked | Scripted checks on a hosted runner under a virtual display |
+| macOS (Apple silicon) | Protocol tests only, not in Zed | Scripted checks on a hosted runner |
+| Windows | Not checked | Scripted checks on Windows Server |
+
+A real Linux display, a client edition of Windows and remote (SSH) projects
+have not been tried.
 
 ### Windows
 
@@ -55,43 +69,64 @@ copy of Tatzeroko: two extensions that name `tatzeroko-language-server` break
 each other, and Apex imports lose their types. In Zed, run **zed: install dev extension** and select this repository. After
 pulling changes, use **Rebuild** on the Extensions page.
 
-## Enable it
+## Activation
 
-Trust the project if appropriate. The server is opt-in. Prefer project settings
-so unrelated worktrees avoid an activation error. Merge the following into
-`.zed/settings.json` yourself, or use Zed settings for all worktrees.
+Install the extension, open a Salesforce DX project at its root and trust it.
+No Zed settings are needed: the server starts with the first Apex, JavaScript,
+TypeScript, HTML or XML file you open, one per worktree.
+
+In a folder without `sfdx-project.json`, Zed still starts a server for those
+languages, because an extension cannot decline to without Zed showing a failure.
+Tatzeroko then runs a few lines of JavaScript on Zed's Node
+([`src/inactive_server.js`](src/inactive_server.js)) that offer no features,
+and installs and writes nothing. It is listed as **Tatzeroko Language Server**
+all the same. A `sfdx-project.json` that is not UTF-8 or valid JSON, or names no
+`packageDirectories` path, is reported as a server failure.
+
+To turn Tatzeroko off, for one project in `.zed/settings.json` or for all in
+Zed's settings, exclude it from each language. Keep `"..."` for your other
+servers:
 
 ```json
 {
   "languages": {
-    "Apex": {
-      "language_servers": ["tatzeroko-language-server", "!apex-lsp", "!apex-language-server", "..."]
-    },
-    "JavaScript": {
-      "language_servers": ["tatzeroko-language-server", "!lwc-language-server", "..."]
-    },
-    "TypeScript": { "language_servers": ["tatzeroko-language-server", "..."] },
-    "HTML": {
-      "language_servers": ["tatzeroko-language-server", "!lwc-language-server", "..."]
-    },
-    "XML": { "language_servers": ["tatzeroko-language-server", "..."] }
+    "Apex": { "language_servers": ["!tatzeroko-language-server", "..."] },
+    "JavaScript": { "language_servers": ["!tatzeroko-language-server", "..."] },
+    "TypeScript": { "language_servers": ["!tatzeroko-language-server", "..."] },
+    "HTML": { "language_servers": ["!tatzeroko-language-server", "..."] },
+    "XML": { "language_servers": ["!tatzeroko-language-server", "..."] }
   }
 }
 ```
 
-- `Apex` gives Apex features. The `!` entries turn off the Salesforce
-  extension's Apex server, so answers are not doubled: `apex-lsp` in its 0.0.4,
-  `apex-language-server` from 0.1.0.
-- `!lwc-language-server` turns off the LWC server that the Salesforce extension
-  adds in 0.1.0. See below. It does nothing with 0.0.4.
-- The others start the server when you open such a file without opening any Apex
-  file, and give it their unsaved edits. `...` keeps vtsls and your other
-  servers.
+In a Salesforce DX project the extension still installs the TypeScript plugin and
+adds it to vtsls, because an extension cannot read which servers are excluded.
+Without a server the plugin does nothing.
 
-One server runs per worktree, whichever language starts it.
+A `language_servers` list without `"..."` runs only what it names, so add
+`"tatzeroko-language-server"` to any list of yours that has none.
 
-In a Salesforce DX project the extension installs the plugin and adds it to
-vtsls whether or not the server is enabled. Without a server it does nothing.
+### Beside Salesforce's language servers
+
+The Salesforce extension's own servers run too. Its 0.0.4 starts `apex-lsp`,
+which needs a back end of its own (aer, or Jorje with Java): where that works,
+Apex hover and completion are answered twice. To keep only one answer, turn its
+servers off yourself:
+
+```json
+{
+  "languages": {
+    "Apex": { "language_servers": ["!apex-lsp", "!apex-language-server", "..."] },
+    "JavaScript": { "language_servers": ["!lwc-language-server", "..."] },
+    "HTML": { "language_servers": ["!lwc-language-server", "..."] }
+  }
+}
+```
+
+`apex-lsp` is the Apex server of its 0.0.4; `apex-language-server` and
+`lwc-language-server` are those of 0.1.0, see [below](#with-salesforce-extension-010).
+Settings from earlier versions of this README, which listed
+`tatzeroko-language-server` first, keep working.
 
 If your Zed restricts extension capabilities, add these two entries to your
 list, keeping the others:
@@ -112,7 +147,7 @@ reached Zed's registry.
 
 | You run beside Tatzeroko | What happens |
 |---|---|
-| Neither of its servers (the settings above) | No duplicates, and nothing written to the project |
+| Neither of its servers (turned off as above) | No duplicates, and nothing written to the project |
 | Its LWC server | It writes `.forceignore`, `.sfdx/` and `lwc/jsconfig.json` into the project. Component completion in templates is listed twice and a component tag offers two definitions. You gain its template diagnostics and `lightning-*` completion. Salesforce types still follow unsaved Apex |
 | Its Apex server as well, with the Jorje back end | Apex hover and completion are answered twice, and it writes the Apex standard library under `.sfdx/tools/` |
 
@@ -168,13 +203,25 @@ and completion.
 
 ## Installation behaviour
 
-The extension ships no language server. The first time it is used, Zed installs
+The extension ships no language server. The first time it is used in a
+Salesforce DX project, Zed installs
 the two pinned packages from npm into the extension's work folder, which needs
 the registry. Later starts use that copy, offline too; a new extension version
 installs its own pins over it. vtsls and Node.js are Zed's.
 
 ## Known limitations
 
+- Outside Salesforce DX projects an idle Node process runs per worktree with a
+  file of these languages (about 45 MB resident on Linux). It is a
+  [workaround](docs/releasing.md#before-the-next-release) for Zed having no way
+  to start a server only in some projects.
+- Only the worktree's root is looked at. A DX project in a subfolder gets
+  nothing, without a message: open its root as a worktree.
+- A folder made into a DX project while open needs its language servers
+  restarted, or Zed reopened.
+- Nothing chooses between Tatzeroko and Salesforce's language servers for you,
+  so hover and completion can be answered twice
+  ([above](#beside-salesforces-language-servers)).
 - With the plugin loaded, vtsls lists each TypeScript code action twice. It does
   so with any global tsserver plugin.
 - Two windows on the same worktree share a session, unsaved edits included.
@@ -231,9 +278,9 @@ the session. Releases: [docs/releasing.md](docs/releasing.md).
 
 ## Troubleshooting
 
-- No server? Check worktree trust, root JSON, language associations and the
-  server list. Open each DX root as a worktree. Do not enable two Apex providers
-  unless you want overlapping answers.
+- No features? Check worktree trust, that the worktree's root holds
+  `sfdx-project.json`, language associations and your `language_servers` lists,
+  then run **editor: restart language server**.
 - No script types? Check that vtsls and Tatzeroko both run, remove any stale
   developer override and restart both servers. A TypeScript 7 native server
   cannot load tsserver plugins.

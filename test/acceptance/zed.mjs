@@ -134,21 +134,7 @@ const settings = {
 	auto_update: false,
 	restore_on_startup: "none",
 	file_types: { HTML: ["page", "component"] },
-	languages: Object.fromEntries(
-		["Apex", "JavaScript", "TypeScript", "HTML", "XML"].map((l) => [
-			l,
-			{
-				language_servers:
-					l === "Apex"
-						? [
-								"tatzeroko-language-server",
-								"!apex-lsp",
-								"!apex-language-server",
-							]
-						: ["tatzeroko-language-server", "..."],
-			},
-		]),
-	),
+	// No `languages`: the extension has to work without any.
 };
 for (const name of ["profile", "trace"]) {
 	const profile = join(root, name);
@@ -363,7 +349,11 @@ const processes = (label) => {
 		: execFileSync("ps", ["-axww", "-o", "command"]).toString();
 	const found = out
 		.split("\n")
-		.filter((l) => /language-server[\\/]bin|tsserver\.js|vtsls\.js/.test(l));
+		.filter((l) =>
+			/language-server[\\/]bin|tsserver\.js|vtsls\.js|tatzeroko-inactive/.test(
+				l,
+			),
+		);
 	for (const l of found) console.log(l.trim().slice(0, 200));
 	return found.map((l) => l.replaceAll("\\", "/"));
 };
@@ -602,18 +592,18 @@ await step("18g-one-window-first-root-unchanged", async () => {
 });
 paired("two roots, one window");
 await stop();
-// A plain JavaScript folder: no Tatzeroko process.
+// A plain JavaScript folder: no Tatzeroko language server.
 run("profile", [path("Plain", ""), path("Plain", "a.js")]);
 await step("18b-plain-folder", async () => {
 	await sleep(40);
 	await open("a.js", 2, 3, "Plain");
 	await hover();
 });
+const plain = processes("plain folder");
 check(
-	!processes("plain folder").some((l) =>
-		l.includes("@tatzeroko/language-server/bin"),
-	),
-	"plain folder: no Tatzeroko server",
+	plain.some((l) => l.includes("tatzeroko-inactive")) &&
+		!plain.some((l) => l.includes("@tatzeroko/language-server/bin")),
+	"plain folder: the inactive server and no Tatzeroko language server",
 );
 await stop();
 // Reopened with no route to the registry.
