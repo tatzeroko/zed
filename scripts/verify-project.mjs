@@ -20,7 +20,8 @@ import {
 } from "../test/lsp.mjs";
 
 const root = process.argv[2] && realpathSync(process.argv[2]);
-if (!root) throw new Error("usage: node scripts/verify-project.mjs <workspace>");
+if (!root)
+	throw new Error("usage: node scripts/verify-project.mjs <workspace>");
 
 const walk = (folder) =>
 	readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -36,10 +37,10 @@ const classes = files.filter(
 	(file) => file.endsWith(".cls") && !/[\\/]\./.test(file.slice(root.length)),
 );
 const sources = new Map(
-	classes
-		.map((file) => [basename(file, ".cls"), readFileSync(file, "utf8")]),
+	classes.map((file) => [basename(file, ".cls"), readFileSync(file, "utf8")]),
 );
-const fileOf = (name) => classes.find((file) => basename(file) === `${name}.cls`);
+const fileOf = (name) =>
+	classes.find((file) => basename(file) === `${name}.cls`);
 const projects = files.filter((file) => basename(file) === "sfdx-project.json");
 
 // Close an editor that has this worktree open: it would share the session.
@@ -82,7 +83,10 @@ const calls = function* () {
 	for (const [from, text] of sources) {
 		for (const match of text.matchAll(/(?<![\w.])(\w+)\.(\w+)\(/g)) {
 			// Examples in ApexDoc and line comments are not executable calls.
-			const prefix = text.slice(text.lastIndexOf("\n", match.index) + 1, match.index);
+			const prefix = text.slice(
+				text.lastIndexOf("\n", match.index) + 1,
+				match.index,
+			);
 			if (prefix.includes("//") || /^\s*(?:\*|\/\*)/.test(prefix)) continue;
 			const [, type, method] = match;
 			if (type === from || !sources.has(type)) continue;
@@ -234,7 +238,9 @@ for (const file of files) {
 	if (!/\/lwc\/.*\.(js|ts)$/.test(file) || file.includes("__tests__")) continue;
 	const script = readFileSync(file, "utf8");
 	const imports = [
-		...script.matchAll(/^import (\w+) from ["']@salesforce\/apex\/[\w.]+["']/gm),
+		...script.matchAll(
+			/^import (\w+) from ["']@salesforce\/apex\/[\w.]+["']/gm,
+		),
 	];
 	if (imports.length === 0) continue;
 	counts.scripts++;

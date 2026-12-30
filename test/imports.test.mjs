@@ -3,7 +3,14 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { it } from "node:test";
 import {
-	copyFixture, positionOf, sameFile, snapshot, startTatzeroko, startVtsls, until, uri,
+	copyFixture,
+	positionOf,
+	sameFile,
+	snapshot,
+	startTatzeroko,
+	startVtsls,
+	until,
+	uri,
 } from "./lsp.mjs";
 
 it("serves metadata and Apex alongside ordinary TypeScript in an LWC", async (t) => {
@@ -16,8 +23,14 @@ it("serves metadata and Apex alongside ordinary TypeScript in an LWC", async (t)
 	};
 	add("objects/Book__c/Book__c.object-meta.xml", "<CustomObject/>");
 	add("staticresources/Logo.resource-meta.xml", "<StaticResource/>");
-	add("messageChannels/News.messageChannel-meta.xml", "<LightningMessageChannel/>");
-	add("customPermissions/Edit.customPermission-meta.xml", "<CustomPermission/>");
+	add(
+		"messageChannels/News.messageChannel-meta.xml",
+		"<LightningMessageChannel/>",
+	);
+	add(
+		"customPermissions/Edit.customPermission-meta.xml",
+		"<CustomPermission/>",
+	);
 	const source = `import greet from "@salesforce/apex/Greeter.greet";
 import welcome from "@salesforce/label/c.Welcome";
 import book from "@salesforce/schema/Book__c";
@@ -42,15 +55,29 @@ book.objectApiName;`;
 			textDocument: { uri: uri(script) },
 			position: positionOf(source, needle, 1, into),
 		});
-	const hover = async (needle) => JSON.stringify((await request("hover", needle))?.contents ?? "");
-	await until("Apex typings", async () => /Promise<string>/.test(await hover("greet({")));
+	const hover = async (needle) =>
+		JSON.stringify((await request("hover", needle))?.contents ?? "");
+	await until("Apex typings", async () =>
+		/Promise<string>/.test(await hover("greet({")),
+	);
 	for (const [needle, type] of [
-		["welcome,", /string|Welcome/], ["book,", /objectApiName/],
-		["logo,", /string/], ["news,", /object/], ["edit,", /boolean/], ["local]", /string/],
-	]) assert.match(await hover(needle), type, needle);
+		["welcome,", /string|Welcome/],
+		["book,", /objectApiName/],
+		["logo,", /string/],
+		["news,", /object/],
+		["edit,", /boolean/],
+		["local]", /string/],
+	])
+		assert.match(await hover(needle), type, needle);
 	const result = await request("completion", "book.object", 5);
-	assert.ok((result.items ?? result).some((item) => item.label === "objectApiName"));
-	await client.waitFor("textDocument/publishDiagnostics", ({ uri: file, diagnostics }) =>
-		sameFile(file, uri(script)) && diagnostics.some((d) => d.code === 2322), 10000);
+	assert.ok(
+		(result.items ?? result).some((item) => item.label === "objectApiName"),
+	);
+	await client.waitFor(
+		"textDocument/publishDiagnostics",
+		({ uri: file, diagnostics }) =>
+			sameFile(file, uri(script)) && diagnostics.some((d) => d.code === 2322),
+		10000,
+	);
 	assert.deepEqual(snapshot(root), before);
 });

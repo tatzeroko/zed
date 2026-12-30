@@ -6,7 +6,8 @@ import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
-const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const read = (file) =>
+	readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
 it("pins plain released versions, never a candidate, path or range", () => {
 	const pins = [

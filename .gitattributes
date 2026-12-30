@@ -1,0 +1,5 @@
+# Biome expects LF. Only the files it checks: test projects keep the checkout's
+# endings, as the Windows tests have always read them.
+*.mjs text eol=lf
+/biome.json text eol=lf
+/package.json text eol=lf

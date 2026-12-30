@@ -17,7 +17,8 @@ const page = `${base}/pages/Welcome.page`;
 const component = `${base}/components/Welcome.component`;
 const files = {
 	[page]: '<apex:page controller="Greeter">{!$Label.Welcome}</apex:page>',
-	[component]: '<apex:component controller="Greeter">{!$Label.Welcome}</apex:component>',
+	[component]:
+		'<apex:component controller="Greeter">{!$Label.Welcome}</apex:component>',
 	[template]:
 		"<template>\n    <c-row title={heading} onpick={handlePick}></c-row>\n    <p>{heading}</p>\n</template>\n",
 	[`${base}/lwc/list/list.js`]:
@@ -57,7 +58,11 @@ describe("templates and metadata", () => {
 
 	const ask = async (method, file, needle, extra = {}) => {
 		const text = readFileSync(join(root, file), "utf8");
-		server.open(join(root, file), [page, component].includes(file) ? "html" : file.split(".").at(-1), text);
+		server.open(
+			join(root, file),
+			[page, component].includes(file) ? "html" : file.split(".").at(-1),
+			text,
+		);
 		const result = await server.request(method, {
 			textDocument: { uri: uri(join(root, file)) },
 			position: positionOf(text, needle),
@@ -74,7 +79,9 @@ describe("templates and metadata", () => {
 	it("resolves Visualforce controllers and labels in HTML mode", async () => {
 		for (const file of [page, component]) {
 			assert.deepEqual(await definition(file, "Greeter"), ["Greeter.cls"]);
-			assert.deepEqual(await definition(file, "Welcome}"), ["CustomLabels.labels-meta.xml"]);
+			assert.deepEqual(await definition(file, "Welcome}"), [
+				"CustomLabels.labels-meta.xml",
+			]);
 		}
 	});
 
@@ -124,14 +131,14 @@ describe("templates and metadata", () => {
 				context: { includeDeclaration: true },
 			});
 		assert.ok(
-			(
-				await references(`${base}/classes/Things.cls`, "Title__c;")
-			).includes("Use.permissionset-meta.xml"),
+			(await references(`${base}/classes/Things.cls`, "Title__c;")).includes(
+				"Use.permissionset-meta.xml",
+			),
 		);
 		assert.ok(
-			(
-				await references(`${base}/classes/Greeter.cls`, "Greeter {")
-			).includes("Use.permissionset-meta.xml"),
+			(await references(`${base}/classes/Greeter.cls`, "Greeter {")).includes(
+				"Use.permissionset-meta.xml",
+			),
 		);
 	});
 

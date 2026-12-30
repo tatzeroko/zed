@@ -25,9 +25,7 @@ describe("Apex requests", () => {
 		position,
 	});
 	const targets = (result) =>
-		[result ?? []]
-			.flat()
-			.map((location) => location.uri ?? location.targetUri);
+		[result ?? []].flat().map((location) => location.uri ?? location.targetUri);
 
 	before(async () => {
 		root = copyFixture();
@@ -50,7 +48,10 @@ describe("Apex requests", () => {
 	});
 
 	it("follows a method call from an Apex trigger", async () => {
-		const trigger = join(root, "force-app/main/default/triggers/Welcome.trigger");
+		const trigger = join(
+			root,
+			"force-app/main/default/triggers/Welcome.trigger",
+		);
 		const source = readFileSync(trigger, "utf8");
 		server.open(trigger, "apex", source);
 		const result = await server.request(
@@ -67,7 +68,10 @@ describe("Apex requests", () => {
 		});
 		const files = targets(result);
 		assert.ok(files.includes(uri(caller)), "Apex caller");
-		assert.ok(files.some((file) => file.endsWith("/hello.js")), "LWC import");
+		assert.ok(
+			files.some((file) => file.endsWith("/hello.js")),
+			"LWC import",
+		);
 	});
 
 	it("hovers a custom label and a method", async () => {
@@ -99,8 +103,14 @@ describe("Apex requests", () => {
 			context: { triggerKind: 2, triggerCharacter: "." },
 		});
 		const labels = (result.items ?? result).map((item) => item.label);
-		assert.ok(labels.some((label) => label.startsWith("greet")), `${labels}`);
-		assert.ok(labels.some((label) => label.startsWith("unsaved")), `${labels}`);
+		assert.ok(
+			labels.some((label) => label.startsWith("greet")),
+			`${labels}`,
+		);
+		assert.ok(
+			labels.some((label) => label.startsWith("unsaved")),
+			`${labels}`,
+		);
 	});
 
 	it("gives signature help", async () => {
@@ -133,7 +143,10 @@ describe("Apex requests", () => {
 	});
 
 	it("navigates scripts through the server when private sockets are unavailable", async (t) => {
-		const fallback = await startTatzeroko(root, { channel: false, scriptNavigation: true });
+		const fallback = await startTatzeroko(root, {
+			channel: false,
+			scriptNavigation: true,
+		});
 		t.after(() => fallback.close());
 		const script = join(root, "force-app/main/default/lwc/hello/hello.js");
 		const source = readFileSync(script, "utf8");
@@ -151,7 +164,10 @@ describe("Apex requests", () => {
 	});
 
 	it("follows a component tag in a template", async () => {
-		const template = join(root, "force-app/main/default/lwc/parent/parent.html");
+		const template = join(
+			root,
+			"force-app/main/default/lwc/parent/parent.html",
+		);
 		const source = readFileSync(template, "utf8");
 		server.open(template, "html", source);
 		const result = await server.request(

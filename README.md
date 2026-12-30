@@ -208,17 +208,21 @@ the server that spoke last holds, unsaved edits included.
 
 ## Development
 
-Use Node 24 for the test harness and stable Rust with the WASI target.
+Use Node 24. Rust is pinned in `rust-toolchain.toml`, which rustup follows, also
+when Zed builds a development extension. The workflow checks need
+[actionlint](https://github.com/rhysd/actionlint) and
+[uv](https://docs.astral.sh/uv/).
 
 ```sh
 npm ci
+npm run validate                               # lint, Rust, WASM and end to end
 node scripts/use-packages.mjs [source]         # without one: the pinned packages
 npm test                                       # server and vtsls, end to end
-cargo test
-cargo clippy --target wasm32-wasip2 -- -D warnings
-cargo build --release --target wasm32-wasip2
 node scripts/verify-project.mjs <workspace>    # read-only check of a project
 ```
+
+The other commands are in [AGENTS.md](AGENTS.md). Commit messages follow
+[Conventional Commits](https://www.conventionalcommits.org).
 
 [`test/acceptance`](test/acceptance/README.md) drives real Zed before a release.
 
